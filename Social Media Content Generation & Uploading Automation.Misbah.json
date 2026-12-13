@@ -84,7 +84,7 @@
     },
     {
       "parameters": {
-        "jsCode": "const llmItem = $input.first().json;\nlet rawText = llmItem.text ?? llmItem.response ?? llmItem.output ?? '';\nif (typeof rawText !== 'string') rawText = JSON.stringify(rawText);\n\n// Clean <think> tags or markdown fences if any\nrawText = rawText.replace(/<think>[\\s\\S]*?<\\/think>/gi, '').trim();\nconst match = rawText.match(/\\{[\\s\\S]*\\}/);\nif (!match) {\n  throw new Error('AI did not return valid JSON. Output was: ' + rawText);\n}\nconst plan = JSON.parse(match[0]);\n\n// Safely get original form data & uploaded image\nlet formItem;\ntry {\n  formItem = $('Post Input Form').first();\n} catch (e) {\n  formItem = $('On form submission').first();\n}\n\nconst formJson = formItem?.json || {};\nconst hasImage = Boolean(formItem?.binary && Object.keys(formItem.binary).length > 0);\n\n// LinkedIn exact size (baad mein chahein to FB, IG, Twitter bhi yahin add honge)\nconst platforms = [\n  { platform: 'linkedin', width: 1200, height: 627 }\n];\n\nreturn platforms.map((p) => {\n  const item = {\n    json: {\n      ...p,\n      mode: formJson.mode || (hasImage ? 'Own Image' : 'Full CSS Poster'),\n      description: formJson.description || '',\n      has_image: hasImage,\n      retry_count: 0,\n      plan\n    }\n  };\n  if (hasImage) {\n    item.binary = formItem.binary;\n  }\n  return item;\n});"
+        "jsCode": "const llmItem = $input.first().json;\nlet rawText = llmItem.text ?? llmItem.response ?? llmItem.output ?? '';\nif (typeof rawText !== 'string') rawText = JSON.stringify(rawText);\n\n// Clean <think> tags or markdown fences if any\nrawText = rawText.replace(/<think>[\\s\\S]*?<\\/think>/gi, '').trim();\nconst match = rawText.match(/\\{[\\s\\S]*\\}/);\nif (!match) {\n  throw new Error('AI did not return valid JSON. Output was: ' + rawText);\n}\nconst plan = JSON.parse(match[0]);\n\n// Safely get original form or frontend webhook data & uploaded image\nlet formItem;\nif ($('Webhook Adapter').isExecuted) {\n  formItem = $('Webhook Adapter').first();\n} else if ($('Post Input Form').isExecuted) {\n  formItem = $('Post Input Form').first();\n} else {\n  formItem = $('On form submission').first();\n}\n\nconst formJson = formItem?.json || {};\nconst hasImage = Boolean(formItem?.binary && Object.keys(formItem.binary).length > 0);\n\n// LinkedIn exact size (baad mein chahein to FB, IG, Twitter bhi yahin add honge)\nconst platforms = [\n  { platform: 'linkedin', width: 1200, height: 627 }\n];\n\nreturn platforms.map((p) => {\n  const item = {\n    json: {\n      ...p,\n      mode: formJson.mode || (hasImage ? 'Own Image' : 'Full CSS Poster'),\n      description: formJson.description || '',\n      has_image: hasImage,\n      retry_count: 0,\n      plan\n    }\n  };\n  if (hasImage) {\n    item.binary = formItem.binary;\n  }\n  return item;\n});"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -180,7 +180,9 @@
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ (() => {\n  const isPhoto = $('Extract Uploaded Photo').isExecuted;\n  let clearAreas = [];\n  if (isPhoto && $('Analyze Photo Safe Areas').isExecuted) {\n    try {\n      const raw = $('Analyze Photo Safe Areas').first().json.choices?.[0]?.message?.content || '';\n      const m = raw.match(/\\{[\\s\\S]*\\}/);\n      if (m) clearAreas = JSON.parse(m[0]).clear_areas || [];\n    } catch (e) {}\n  }\n  return JSON.stringify({\n    html: $json.text || $json.response || $json.output,\n    width: $('Prepare Design Data').first().json.width || 1200,\n    height: $('Prepare Design Data').first().json.height || 627,\n    user_image_base64: isPhoto ? $('Extract Uploaded Photo').first().json.user_image_base64 : '',\n    user_image_mime: isPhoto ? $('Extract Uploaded Photo').first().json.user_image_mime : 'image/png',\n    clear_areas: clearAreas\n  });\n})() }}",
-        "options": {}
+        "options": {
+          "timeout": 90000
+        }
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
@@ -189,7 +191,10 @@
         64
       ],
       "id": "dbe69444-0ed4-45a2-903e-f133a139ce83",
-      "name": "Render & Check Geometry"
+      "name": "Render & Check Geometry",
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 5000
     },
     {
       "parameters": {
@@ -514,20 +519,88 @@
           "name": "LinkedIn Misbah khattak"
         }
       }
+    },
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "devsil-generate",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        -256,
+        -208
+      ],
+      "id": "a71e8c10-4b11-4d91-9e12-112233445566",
+      "name": "Frontend Webhook",
+      "webhookId": "devsil-generate-webhook-01"
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first().json;\nconst body = raw.body || raw;\nconst description = body.description || '';\nconst mode = body.mode || 'Full CSS Poster';\nconst imgBase64 = body.image_base64 || '';\nconst imgMime = body.image_mime || 'image/jpeg';\nconst imgName = body.image_name || 'upload.jpg';\n\nconst out = {\n  json: {\n    description,\n    mode\n  }\n};\n\nif (imgBase64) {\n  out.binary = {\n    image: await this.helpers.prepareBinaryData(\n      Buffer.from(imgBase64, 'base64'),\n      imgName,\n      imgMime\n    )\n  };\n}\n\nreturn [out];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -32,
+        -208
+      ],
+      "id": "b82e8c10-4b11-4d91-9e12-223344556677",
+      "name": "Webhook Adapter"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "e12e8c10-4b11-4d91-9e12-334455667788",
+              "leftValue": "={{ $('Frontend Webhook').isExecuted }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        3408,
+        32
+      ],
+      "id": "d94e8c10-4b11-4d91-9e12-445566778899",
+      "name": "Is Frontend Webhook?"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({\n  success: true,\n  post_id: $('Create a post').first().json.urn || 'published',\n  post_type: $('Prepare Design Data').first().json.plan.post_type,\n  headline: $('Prepare Design Data').first().json.plan.headline,\n  design_score: $('Combine Quality Checks').last().json.design_score,\n  attempts: $('Combine Quality Checks').last().json.attempt,\n  caption: $('Prepare LinkedIn Post').first().json.caption,\n  image_base64: $('Combine Quality Checks').last().json.image_base64\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        3648,
+        16
+      ],
+      "id": "c93e8c10-4b11-4d91-9e12-998877665544",
+      "name": "Respond to Frontend"
     }
   ],
-  "pinData": {
-    "AI Post Planner": [
-      {
-        "json": {
-          "text": "{\n  \"post_type\": \"meeting\",\n  \"tone\": \"Team Focused\",\n  \"badge_text\": \"TEAM UPDATE\",\n  \"headline\": \"Planning Our Next AI Automation\",\n  \"highlight_word\": \"AI Automation\",\n  \"subtext\": \"Team aligned on vision, milestones set for rapid development and impact.\",\n  \"layout_theme\": \"light_minimal\"\n}"
-        },
-        "pairedItem": {
-          "item": 0
-        }
-      }
-    ]
-  },
+  "pinData": {},
   "connections": {
     "Post Input Form": {
       "main": [
@@ -779,6 +852,51 @@
             "index": 0
           }
         ]
+      ]
+    },
+    "Frontend Webhook": {
+      "main": [
+        [
+          {
+            "node": "Webhook Adapter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Webhook Adapter": {
+      "main": [
+        [
+          {
+            "node": "AI Post Planner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a post": {
+      "main": [
+        [
+          {
+            "node": "Is Frontend Webhook?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Frontend Webhook?": {
+      "main": [
+        [
+          {
+            "node": "Respond to Frontend",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
       ]
     }
   },
