@@ -1,0 +1,7 @@
+node_modules/
+.env
+*.log
+test-output.png
+last-render.png
+last-render.html
+

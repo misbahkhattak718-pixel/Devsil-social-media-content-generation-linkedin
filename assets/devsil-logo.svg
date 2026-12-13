@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 72" width="220" height="72">
+  <!-- White rounded pill container matching Devsil LinkedIn post badge -->
+  <rect x="2" y="2" width="216" height="68" rx="34" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2"/>
+  <!-- Devsil Teal Icon -->
+  <rect x="14" y="12" width="48" height="48" rx="12" fill="#25B8B8"/>
+  <!-- Stylized D mark + 4 pixels -->
+  <path d="M29 22 C43 22 49 28 49 36 C49 44 43 50 32 50 L29 50 L29 44 L32 44 C39 44 43 41 43 36 C43 31 39 28 32 28 L29 28 Z" fill="#FFFFFF"/>
+  <circle cx="33" cy="36" r="4" fill="#FFFFFF"/>
+  <rect x="23" y="42" width="4" height="4" rx="0.8" fill="#FFFFFF"/>
+  <rect x="28.5" y="42" width="4" height="4" rx="0.8" fill="#FFFFFF"/>
+  <rect x="23" y="47.5" width="4" height="4" rx="0.8" fill="#FFFFFF"/>
+  <rect x="28.5" y="47.5" width="4" height="4" rx="0.8" fill="#FFFFFF"/>
+  <!-- Brand Wordmark -->
+  <text x="74" y="45" font-family="Segoe UI, Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="-0.5" fill="#0F172A">devsil</text>
+</svg>
