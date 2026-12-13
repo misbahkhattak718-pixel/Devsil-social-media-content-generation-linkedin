@@ -1,5 +1,5 @@
 {
-  "name": "devsil-renderer",
+  "name": "devsil-social-media-content-generation-linkedin",
   "version": "1.0.0",
   "description": "Playwright HTML/CSS to PNG renderer and geometry overlap checker for Devsil social media automation",
   "main": "server.js",

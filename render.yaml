@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: devsil-social-automation
+    name: devsil-social-media-content-generation-linkedin
     runtime: docker
     plan: free
     healthCheckPath: /health
