@@ -1,0 +1,799 @@
+{
+  "name": "Social Media Content Generation & Uploading Automation.Misbah",
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "Devsil LinkedIn Post Generator",
+        "formDescription": "Write what happened and choose post mode.",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "description",
+              "fieldType": "textarea",
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "mode",
+              "fieldType": "dropdown",
+              "fieldOptions": {
+                "values": [
+                  {
+                    "option": "Full CSS Poster"
+                  },
+                  {
+                    "option": "Own Image"
+                  }
+                ]
+              },
+              "requiredField": true
+            },
+            {
+              "fieldLabel": "image",
+              "fieldType": "file",
+              "multipleFiles": false,
+              "acceptFileTypes": ".jpg,.jpeg,.png,.webp"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b1bc2d9d-1cbf-43c3-a25d-e92ddca955c3",
+      "name": "Post Input Form",
+      "webhookId": "9bce8bdd-e879-4a52-a3f4-907a9a8b03fa"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are the Creative Director for Devsil (a software & AI solutions company).\nRead the user's short description and plan a professional LinkedIn post design (1200x627).\n\nUser description: {{ $json.description }}\nMode chosen: {{ $json.mode }}\n\nDevsil Brand Rules:\n- Primary Teal: #25B8B8\n- Deep Teal: #04383F and #0D6E73\n- Clean modern sans-serif typography\n- Short punchy text only (never paragraphs on the image)\n- Different layout styles for different post types:\n  * \"meeting\" -> clean team-update style (light or soft dark grid, structured badge)\n  * \"delivery\" -> bold achievement style (dark deep-teal gradient, accent glow, milestone badge)\n  * \"experience\" -> personal editorial quote/story style (minimalist contrast card, quote accent)\n  * \"announcement\" -> modern product/news launch banner\n\nReturn ONLY valid JSON with these exact keys (no markdown, no extra text):\n{\n  \"post_type\": \"meeting | delivery | experience | announcement\",\n  \"tone\": \"2-3 words describing tone\",\n  \"badge_text\": \"2-3 words uppercase label e.g. TEAM UPDATE or PROJECT DELIVERED\",\n  \"headline\": \"4 to 7 words main punchy heading\",\n  \"highlight_word\": \"1 or 2 exact words from headline to highlight in Devsil teal #25B8B8\",\n  \"subtext\": \"8 to 14 words short supporting sentence\",\n  \"layout_theme\": \"dark_gradient | light_minimal | split_card | editorial_quote\"\n}",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        208,
+        0
+      ],
+      "id": "1d0aff29-36d5-4d7f-a04e-e11b9c5e38f4",
+      "name": "AI Post Planner"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        144,
+        208
+      ],
+      "id": "125a7d5d-7b6b-4a53-ab5c-894c0553c2c8",
+      "name": "Groq Chat Model",
+      "credentials": {
+        "groqApi": {
+          "id": "yoxWuWyZ3eaA2Nmz",
+          "name": "Groq account Misbah"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const llmItem = $input.first().json;\nlet rawText = llmItem.text ?? llmItem.response ?? llmItem.output ?? '';\nif (typeof rawText !== 'string') rawText = JSON.stringify(rawText);\n\n// Clean <think> tags or markdown fences if any\nrawText = rawText.replace(/<think>[\\s\\S]*?<\\/think>/gi, '').trim();\nconst match = rawText.match(/\\{[\\s\\S]*\\}/);\nif (!match) {\n  throw new Error('AI did not return valid JSON. Output was: ' + rawText);\n}\nconst plan = JSON.parse(match[0]);\n\n// Safely get original form data & uploaded image\nlet formItem;\ntry {\n  formItem = $('Post Input Form').first();\n} catch (e) {\n  formItem = $('On form submission').first();\n}\n\nconst formJson = formItem?.json || {};\nconst hasImage = Boolean(formItem?.binary && Object.keys(formItem.binary).length > 0);\n\n// LinkedIn exact size (baad mein chahein to FB, IG, Twitter bhi yahin add honge)\nconst platforms = [\n  { platform: 'linkedin', width: 1200, height: 627 }\n];\n\nreturn platforms.map((p) => {\n  const item = {\n    json: {\n      ...p,\n      mode: formJson.mode || (hasImage ? 'Own Image' : 'Full CSS Poster'),\n      description: formJson.description || '',\n      has_image: hasImage,\n      retry_count: 0,\n      plan\n    }\n  };\n  if (hasImage) {\n    item.binary = formItem.binary;\n  }\n  return item;\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        560,
+        0
+      ],
+      "id": "69b2996a-dbfd-44be-bc9b-008ec38fba63",
+      "name": "Prepare Design Data"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "874831b2-0480-4afa-adc1-9ced5f82677d",
+              "leftValue": "={{ $json.mode }}",
+              "rightValue": "Own Image",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "1d29b343-7ca7-48db-a535-38d495e573bf",
+              "leftValue": "={{ $json.has_image }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        768,
+        0
+      ],
+      "id": "d1671621-0e01-4e5a-89f8-032585ab7b99",
+      "name": "Check Mode"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a Senior Brand Designer at Devsil creating a human-crafted LinkedIn poster at EXACTLY {{ $json.width }}px width by {{ $json.height }}px height.\n\nPost Content (MUST render every word clearly):\n- Post Type: {{ $json.plan.post_type }}\n- Badge Text: {{ $json.plan.badge_text }}\n- Headline: {{ $json.plan.headline }}\n- Highlight Phrase: {{ $json.plan.highlight_word }}\n- Subtext: {{ $json.plan.subtext }}\n\nStrict Human-Agency Design & Technical Rules:\n1. Import Google Font in <head>:\n   <link href=\"https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap\" rel=\"stylesheet\">\n2. html, body must have: margin:0; padding:0; width:{{ $json.width }}px; height:{{ $json.height }}px; overflow:hidden; box-sizing:border-box; font-family:'Plus Jakarta Sans', 'Segoe UI', Arial, sans-serif;\n3. Main wrapper must have padding: 56px 68px; width:100%; height:100%; display:flex; flex-direction:column; justify-content:space-between; position:relative; z-index:2; box-sizing:border-box;\n4. Top row (display:flex; justify-content:space-between; align-items:center;):\n   - Left logo MUST be:\n     <div data-check=\"logo\"><img src=\"__DEVSIL_LOGO__\" alt=\"Devsil\" style=\"height:48px;width:auto;display:block;\" /></div>\n   - Right badge pill MUST have data-check=\"text\" and display \"{{ $json.plan.badge_text }}\" (uppercase, font-size:15px, font-weight:700, letter-spacing:1.4px, padding:9px 18px, border-radius:999px).\n5. Center/Bottom text block (max-width: 920px;):\n   - Headline <h1 data-check=\"text\"> MUST display \"{{ $json.plan.headline }}\" with font-size: 50px; line-height: 1.18; font-weight: 800; letter-spacing: -0.02em; margin: 0 0 18px 0; word-wrap: break-word;. Wrap \"{{ $json.plan.highlight_word }}\" inside <span style=\"background:#25B8B8;color:#FFFFFF;padding:2px 14px;border-radius:10px;display:inline-block;\">...</span>.\n   - Subtext <p data-check=\"text\"> MUST display \"{{ $json.plan.subtext }}\" with font-size: 22px; line-height: 1.5; font-weight: 500; margin: 0; max-width: 780px;.\n6. Choose layout atmosphere based on Post Type \"{{ $json.plan.post_type }}\":\n   - \"meeting\": Clean editorial light background (#F8FAFC) with subtle dot-grid pattern, dark slate headline (#0F172A), muted slate subtext (#475569), soft teal badge (background:#E6F7F7; color:#0D6E73; border:1px solid #99E2E2).\n   - \"delivery\": Rich deep-teal gradient (linear-gradient(135deg, #042F35 0%, #084C54 55%, #0D6E73 100%)), white headline (#FFFFFF), soft light subtext (#CBD5E1), glowing glass badge (background:rgba(37,184,184,0.18); color:#5EEAD4; border:1px solid #25B8B8).\n   - \"experience\": Editorial dark slate (linear-gradient(135deg, #0F172A 0%, #1E293B 100%)), 4px solid #25B8B8 left accent border on text block (padding-left:24px), white headline, #CBD5E1 subtext.\n   - \"announcement\": Deep teal (#05363D) with a subtle glass card container and geometric corner glow.\n7. Any decorative background shapes/glows MUST be position:absolute; z-index:0; pointer-events:none; opacity<=0.12 so text stays 100% crisp and readable. Do NOT put empty placeholder boxes.\n\nReturn ONLY raw HTML starting with <!DOCTYPE html> and ending with </html>. No markdown fences.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        992,
+        64
+      ],
+      "id": "64f8d5b0-853c-4f9f-922f-09260e5d9d2a",
+      "name": "CSS Poster Generator"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        912,
+        256
+      ],
+      "id": "cc3add06-ce0d-4d75-85f2-c68624545f40",
+      "name": "Groq Chat Model1",
+      "credentials": {
+        "groqApi": {
+          "id": "yoxWuWyZ3eaA2Nmz",
+          "name": "Groq account Misbah"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://ownership-went-advantage-warriors.trycloudflare.com/render-and-check",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ (() => {\n  const isPhoto = $('Extract Uploaded Photo').isExecuted;\n  let clearAreas = [];\n  if (isPhoto && $('Analyze Photo Safe Areas').isExecuted) {\n    try {\n      const raw = $('Analyze Photo Safe Areas').first().json.choices?.[0]?.message?.content || '';\n      const m = raw.match(/\\{[\\s\\S]*\\}/);\n      if (m) clearAreas = JSON.parse(m[0]).clear_areas || [];\n    } catch (e) {}\n  }\n  return JSON.stringify({\n    html: $json.text || $json.response || $json.output,\n    width: $('Prepare Design Data').first().json.width || 1200,\n    height: $('Prepare Design Data').first().json.height || 627,\n    user_image_base64: isPhoto ? $('Extract Uploaded Photo').first().json.user_image_base64 : '',\n    user_image_mime: isPhoto ? $('Extract Uploaded Photo').first().json.user_image_mime : 'image/png',\n    clear_areas: clearAreas\n  });\n})() }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1344,
+        64
+      ],
+      "id": "dbe69444-0ed4-45a2-903e-f133a139ce83",
+      "name": "Render & Check Geometry"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json;\nconst base64 = item.image_base64 || '';\nif (!base64) {\n  throw new Error('No image returned: ' + JSON.stringify(item.errors));\n}\n\nreturn [\n  {\n    json: {\n      passed: item.passed,\n      errors: item.errors || [],\n      width: item.width,\n      height: item.height,\n      checked_elements: item.checked_elements || []\n    },\n    binary: {\n      data: await this.helpers.prepareBinaryData(\n        Buffer.from(base64, 'base64'),\n        'linkedin-post.png',\n        'image/png'\n      )\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2416,
+        32
+      ],
+      "id": "39caff38-db71-42a0-885e-9c4a0a38eaba",
+      "name": "Convert PNG to Binary"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "groqApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: \"qwen/qwen3.8-27b\",\n  reasoning_effort: \"none\",\n  max_completion_tokens: 100,\n  temperature: 0.2,\n  messages: [\n    {\n      role: \"user\",\n      content: [\n        {\n          type: \"text\",\n          text: \"You are a Senior Creative Director at Devsil reviewing a 1200x627 LinkedIn poster. Pixel bounds are already verified in code. Check visually for:\\n1. High text contrast and easy readability.\\n2. Clean human-designer spacing (not visibly overlapping or unreadable).\\n3. Visible Devsil logo.\\nIf all text is readable and layout looks clean (score >= 7), set vision_passed to true and issues to []. Only fail if there is an obvious visual defect.\\n\\nReturn ONLY valid JSON:\\n{\\n  \\\"vision_passed\\\": true or false,\\n  \\\"design_score\\\": 1 to 10,\\n  \\\"issues\\\": [\\\"specific CSS fix if score < 7\\\"]\\n}\"\n        },\n        {\n          type: \"image_url\",\n          image_url: {\n            url: \"data:image/png;base64,\" + $json.image_base64\n          }\n        }\n      ]\n    }\n  ]\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1552,
+        64
+      ],
+      "id": "40c8286b-4bd8-4291-a1e2-219032800abd",
+      "name": "AI Vision Quality Check",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 4,
+      "credentials": {
+        "groqApi": {
+          "id": "yoxWuWyZ3eaA2Nmz",
+          "name": "Groq account Misbah"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let renderData;\ntry {\n  renderData = $('Render & Check Geometry').first(0, $runIndex).json;\n} catch (e) {\n  renderData = $('Render & Check Geometry').last().json;\n}\n\nconst visionResp = $input.first().json;\nlet rawVision = visionResp?.choices?.[0]?.message?.content || '';\nrawVision = rawVision.replace(/<think>[\\s\\S]*?<\\/think>/gi, '').trim();\n\nlet vision = { vision_passed: true, design_score: 8, issues: [] };\nconst match = rawVision.match(/\\{[\\s\\S]*\\}/);\nif (match) {\n  try {\n    vision = JSON.parse(match[0]);\n  } catch (_) {}\n}\n\nconst attempt = ($runIndex || 0) + 1;\nconst geoPassed = Boolean(renderData.passed);\nconst geoErrors = Array.isArray(renderData.errors) ? renderData.errors : [];\nconst visionIssues = Array.isArray(vision.issues) ? vision.issues : [];\nconst visionPassed = Boolean(vision.vision_passed) || Number(vision.design_score) >= 7;\n\nconst allPassed = geoPassed && visionPassed;\nconst allIssues = [...geoErrors, ...(visionPassed ? [] : visionIssues)];\n\nreturn [\n  {\n    json: {\n      passed: allPassed,\n      all_passed: allPassed,\n      can_retry: !allPassed && attempt < 3,\n      attempt,\n      design_score: vision.design_score ?? null,\n      errors: allIssues,\n      issues: allIssues,\n      clean_html: renderData.clean_html || '',\n      width: renderData.width || 1200,\n      height: renderData.height || 627,\n      image_base64: renderData.image_base64\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        64
+      ],
+      "id": "31ca9dc3-36a5-4b3d-b73e-f9cba76b9e22",
+      "name": "Combine Quality Checks"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.all_passed }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    },
+                    "id": "de8188f7-adb3-4b1b-bd0a-4e9e67335518"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Approved    "
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "3ae94c9d-b36a-44e5-a199-cc96c6f04673",
+                    "leftValue": "={{ $json.can_retry }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Retry Fix"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra"
+        }
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        2000,
+        48
+      ],
+      "id": "5bf6d6f3-25c5-468b-88f5-af4bb896a441",
+      "name": "Quality Decision"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Fix the following {{ $json.width }}x{{ $json.height }} HTML/CSS LinkedIn poster to resolve every issue listed below.\nKeep all data-check=\"text\" attributes, data-check=\"logo\", and src=\"__DEVSIL_LOGO__\" intact!\n\nIssues to fix:\n{{ JSON.stringify($json.issues) }}\n\nCurrent HTML:\n{{ $json.clean_html }}\n\nReturn ONLY the corrected raw HTML starting with <!DOCTYPE html> and ending with </html>. No markdown fences.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2224,
+        336
+      ],
+      "id": "3e3052b5-50ca-4211-a57b-a26ef0824f65",
+      "name": "AI Fix CSS"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        2160,
+        544
+      ],
+      "id": "fe0c9271-e5aa-4eaf-beff-bd18b72a034c",
+      "name": "Groq Chat Model2",
+      "credentials": {
+        "groqApi": {
+          "id": "yoxWuWyZ3eaA2Nmz",
+          "name": "Groq account Misbah"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "errorMessage": "={{ \"Post failed quality checks after 3 attempts: \" + ($json.issues || []).join(\"; \") }}"
+      },
+      "type": "n8n-nodes-base.stopAndError",
+      "typeVersion": 1,
+      "position": [
+        2448,
+        208
+      ],
+      "id": "d1ebc1ca-94c5-4dd3-9147-57ef9c968cf6",
+      "name": "Stop and Error"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first();\nconst binaryObj = item.binary || {};\nconst binaryKey = Object.keys(binaryObj)[0];\n\nif (!binaryKey) {\n  throw new Error('No uploaded image found for Own Image mode!');\n}\n\nconst mimeType = binaryObj[binaryKey].mimeType || 'image/png';\nconst buf = await this.helpers.getBinaryDataBuffer(0, binaryKey);\n\nreturn [\n  {\n    json: {\n      ...item.json,\n      user_image_base64: buf.toString('base64'),\n      user_image_mime: mimeType\n    }\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        976,
+        -304
+      ],
+      "id": "526f55d1-90d6-4a55-aa39-7df4e6b47a52",
+      "name": "Extract Uploaded Photo"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.groq.com/openai/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "groqApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: \"qwen/qwen3.8-27b\",\n  reasoning_effort: \"none\",\n  max_completion_tokens: 180,\n  temperature: 0.1,\n  messages: [\n    {\n      role: \"user\",\n      content: [\n        {\n          type: \"text\",\n          text: \"Analyze this uploaded photo for a 1200x627 LinkedIn post.\\n1. clear_areas: tight bounding boxes (percent 0-100) ONLY around human FACES (forehead to chin) that must never be covered. Do NOT include torsos, desks, laptops, or walls.\\n2. safe_areas: bounding boxes (percent 0-100) where logo or bottom card can sit without touching faces.\\n3. recommended_logo_corner: \\\"top-left\\\" or \\\"top-right\\\" away from faces.\\n4. layout_mode: \\\"frosted_overlay\\\" if y:62 to 100 at bottom does not cover any face, else \\\"solid_side_band\\\".\\n\\nReturn ONLY valid JSON:\\n{\\n  \\\"clear_areas\\\": [{\\\"label\\\": \\\"face\\\", \\\"x\\\": 55, \\\"y\\\": 38, \\\"width\\\": 10, \\\"height\\\": 16, \\\"unit\\\": \\\"percent\\\"}],\\n  \\\"safe_areas\\\": [{\\\"label\\\": \\\"wall\\\", \\\"x\\\": 0, \\\"y\\\": 0, \\\"width\\\": 100, \\\"height\\\": 30, \\\"unit\\\": \\\"percent\\\"}],\\n  \\\"recommended_logo_corner\\\": \\\"top-left\\\",\\n  \\\"layout_mode\\\": \\\"frosted_overlay\\\"\\n}\"\n        },\n        {\n          type: \"image_url\",\n          image_url: {\n            url: \"data:\" + $json.user_image_mime + \";base64,\" + $json.user_image_base64\n          }\n        }\n      ]\n    }\n  ]\n}) }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1216,
+        -304
+      ],
+      "id": "1b1cfad4-529d-4ba8-bf67-899abdcbc47b",
+      "name": "Analyze Photo Safe Areas",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "executeOnce": false,
+      "alwaysOutputData": false,
+      "maxTries": 4,
+      "credentials": {
+        "groqApi": {
+          "id": "yoxWuWyZ3eaA2Nmz",
+          "name": "Groq account Misbah"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=You are a Senior Brand Designer at Devsil designing a 1200x627 LinkedIn photo post (like Devsil's real agency posts).\n\nPost Plan:\n- Badge: {{ $('Prepare Design Data').first().json.plan.badge_text }}\n- Headline: {{ $('Prepare Design Data').first().json.plan.headline }}\n- Highlight Phrase: {{ $('Prepare Design Data').first().json.plan.highlight_word }}\n- Subtext: {{ $('Prepare Design Data').first().json.plan.subtext }}\n\nVision Safe/Clear Area Analysis of the Photo:\n{{ $json.choices[0].message.content }}\n\nStrict Design & Face-Protection Rules:\n1. Import Google Font: <link href=\"https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap\" rel=\"stylesheet\">\n2. html, body: margin:0; padding:0; width:1200px; height:627px; overflow:hidden; position:relative; box-sizing:border-box; font-family:'Plus Jakarta Sans','Segoe UI',sans-serif;\n3. NEVER place any text or logo inside any clear_areas (never cover faces or people)!\n4. Choose structure from Vision's layout_mode:\n   - If \"frosted_overlay\" (safe space exists at bottom):\n     * Full-bleed photo: <img src=\"__USER_IMAGE__\" alt=\"Photo\" style=\"position:absolute;inset:0;width:1200px;height:627px;object-fit:cover;z-index:0;\" />\n     * Place Devsil logo in recommended_logo_corner (36px from edges, z-index:2):\n       <div data-check=\"logo\" style=\"position:absolute;...\"><img src=\"__DEVSIL_LOGO__\" alt=\"Devsil\" style=\"height:44px;width:auto;display:block;\" /></div>\n     * Place a dark frosted glass card strictly below/away from clear_areas (e.g. bottom:28px; left:36px; max-width:780px; background:rgba(12,20,30,0.84); border:1px solid rgba(255,255,255,0.2); border-radius:18px; padding:22px 28px; z-index:2;):\n       Inside it put <h1 data-check=\"text\"> (font-size:38px; line-height:1.2; color:#FFFFFF; margin:0 0 10px 0; font-weight:800;) with \"{{ $('Prepare Design Data').first().json.plan.highlight_word }}\" in <span style=\"background:#25B8B8;color:#FFF;padding:2px 12px;border-radius:8px;display:inline-block;\">...</span>, and <p data-check=\"text\"> (font-size:18px; color:#E2E8F0; margin:0; line-height:1.4;).\n   - If \"solid_side_band\" (faces fill the photo so no overlay space is safe):\n     * Split 1200x627 into flex row: Left 480px solid deep-teal panel (#042F35, padding:44px, display:flex, flex-direction:column, justify-content:space-between) holding Devsil logo (<div data-check=\"logo\"><img src=\"__DEVSIL_LOGO__\" alt=\"Devsil\" style=\"height:42px;width:auto;display:block;\" /></div>), badge (<span data-check=\"text\">), <h1 data-check=\"text\"> (font-size:36px; color:#FFF), and <p data-check=\"text\"> (font-size:17px; color:#CBD5E1); Right 720px holds <img src=\"__USER_IMAGE__\" style=\"width:720px;height:627px;object-fit:cover;display:block;\" /> completely uncovered!\n\nReturn ONLY raw HTML starting with <!DOCTYPE html> and ending with </html>. No markdown fences.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        1424,
+        -304
+      ],
+      "id": "fa6ad922-6c76-4012-8cc8-dc9c77a5c482",
+      "name": "Photo Overlay CSS Generator"
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        1424,
+        -80
+      ],
+      "id": "1adcabfc-3a53-40b9-921f-a9c275869a5d",
+      "name": "Groq Chat Model3",
+      "credentials": {
+        "groqApi": {
+          "id": "yoxWuWyZ3eaA2Nmz",
+          "name": "Groq account Misbah"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Write a natural, human-written LinkedIn caption for Devsil based on what happened today.\n\nWhat happened:\n{{ $('Prepare Design Data').first().json.description }}\n\nPost Type: {{ $('Prepare Design Data').first().json.plan.post_type }}\nPoster Headline: {{ $('Prepare Design Data').first().json.plan.headline }}\n\nStrict Human-Writing Rules (must NOT sound AI-generated):\n1. NEVER use cliché AI words like \"Thrilled to announce\", \"delve\", \"game-changer\", \"fast-paced digital landscape\", \"unlock\", or \"tapestry\".\n2. Start with a grounded, real 1-line hook that a real software engineer or founder would write.\n3. Write 3 short, easy-to-read paragraphs (total 70 to 130 words) with blank lines between paragraphs.\n4. Do NOT invent fake numbers or fake client names not mentioned in the description.\n5. Use at most 1 subtle emoji (or 0 emojis).\n6. End with a genuine 1-line thought/question, followed by 3 to 4 clean hashtags on a new line (always include #Devsil).\n\nReturn ONLY the final caption text. No quotes, no intro, no markdown headings.",
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        2624,
+        32
+      ],
+      "id": "2b6fc880-ff10-4a97-9877-4e09807f952a",
+      "name": "LinkedIn Caption Writer",
+      "retryOnFail": true,
+      "waitBetweenTries": 5000,
+      "maxTries": 4
+    },
+    {
+      "parameters": {
+        "model": "openai/gpt-oss-120b",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGroq",
+      "typeVersion": 1,
+      "position": [
+        2640,
+        288
+      ],
+      "id": "6369393b-fb05-45c2-afce-27fa9e034a1c",
+      "name": "Groq Chat Model4",
+      "credentials": {
+        "groqApi": {
+          "id": "yoxWuWyZ3eaA2Nmz",
+          "name": "Groq account Misbah"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const llm = $input.first().json;\nlet caption = llm.text ?? llm.response ?? llm.output ?? '';\nif (typeof caption !== 'string') caption = String(caption);\n\ncaption = caption\n  .replace(/<think>[\\s\\S]*?<\\/think>/gi, '')\n  .trim()\n  .replace(/^[\"']|[\"']$/g, '');\n\nconst imgItem = $('Convert PNG to Binary').first();\n\nreturn [\n  {\n    json: {\n      caption,\n      platform: 'linkedin'\n    },\n    binary: imgItem.binary\n  }\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2976,
+        32
+      ],
+      "id": "e57dac8c-61d9-417b-81ad-97bea7958870",
+      "name": "Prepare LinkedIn Post"
+    },
+    {
+      "parameters": {
+        "person": "LOdyouwYzj",
+        "text": "={{ $json.caption }}",
+        "shareMediaCategory": "IMAGE",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.linkedIn",
+      "typeVersion": 1,
+      "position": [
+        3184,
+        32
+      ],
+      "id": "675d427d-be15-4acd-8e60-7388e7f91e6c",
+      "name": "Create a post",
+      "credentials": {
+        "linkedInOAuth2Api": {
+          "id": "YjqYTytsmzfIacQ0",
+          "name": "LinkedIn Misbah khattak"
+        }
+      }
+    }
+  ],
+  "pinData": {
+    "AI Post Planner": [
+      {
+        "json": {
+          "text": "{\n  \"post_type\": \"meeting\",\n  \"tone\": \"Team Focused\",\n  \"badge_text\": \"TEAM UPDATE\",\n  \"headline\": \"Planning Our Next AI Automation\",\n  \"highlight_word\": \"AI Automation\",\n  \"subtext\": \"Team aligned on vision, milestones set for rapid development and impact.\",\n  \"layout_theme\": \"light_minimal\"\n}"
+        },
+        "pairedItem": {
+          "item": 0
+        }
+      }
+    ]
+  },
+  "connections": {
+    "Post Input Form": {
+      "main": [
+        [
+          {
+            "node": "AI Post Planner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Post Planner",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Post Planner": {
+      "main": [
+        [
+          {
+            "node": "Prepare Design Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Design Data": {
+      "main": [
+        [
+          {
+            "node": "Check Mode",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Mode": {
+      "main": [
+        [
+          {
+            "node": "Extract Uploaded Photo",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "CSS Poster Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model1": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "CSS Poster Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "CSS Poster Generator": {
+      "main": [
+        [
+          {
+            "node": "Render & Check Geometry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Render & Check Geometry": {
+      "main": [
+        [
+          {
+            "node": "AI Vision Quality Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Vision Quality Check": {
+      "main": [
+        [
+          {
+            "node": "Combine Quality Checks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Quality Checks": {
+      "main": [
+        [
+          {
+            "node": "Quality Decision",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quality Decision": {
+      "main": [
+        [
+          {
+            "node": "Convert PNG to Binary",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Fix CSS",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Stop and Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model2": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Fix CSS",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Fix CSS": {
+      "main": [
+        [
+          {
+            "node": "Render & Check Geometry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract Uploaded Photo": {
+      "main": [
+        [
+          {
+            "node": "Analyze Photo Safe Areas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze Photo Safe Areas": {
+      "main": [
+        [
+          {
+            "node": "Photo Overlay CSS Generator",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model3": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Photo Overlay CSS Generator",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Photo Overlay CSS Generator": {
+      "main": [
+        [
+          {
+            "node": "Render & Check Geometry",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert PNG to Binary": {
+      "main": [
+        [
+          {
+            "node": "LinkedIn Caption Writer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Groq Chat Model4": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "LinkedIn Caption Writer",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "LinkedIn Caption Writer": {
+      "main": [
+        [
+          {
+            "node": "Prepare LinkedIn Post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare LinkedIn Post": {
+      "main": [
+        [
+          {
+            "node": "Create a post",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "249d469e-0018-46ff-bdee-b6a78a3dfa37",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "c05a9c3c9fca695d7f021b387ce150d46c7c52f2a2ae3ac9ec07b24d0f94b8bf"
+  },
+  "nodeGroups": [],
+  "id": "esYAAqp9oK9dNnZq",
+  "tags": []
+}

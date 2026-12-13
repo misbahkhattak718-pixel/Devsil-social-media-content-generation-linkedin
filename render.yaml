@@ -1,9 +1,11 @@
 services:
   - type: web
-    name: devsil-renderer
+    name: devsil-social-automation
     runtime: docker
     plan: free
     healthCheckPath: /health
     envVars:
       - key: NODE_ENV
         value: production
+      - key: N8N_WEBHOOK_URL
+        value: https://n8n.srv1037863.hstgr.cloud/webhook/devsil-generate

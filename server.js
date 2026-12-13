@@ -5,8 +5,12 @@ const { chromium } = require('playwright');
 
 const app = express();
 app.use(express.json({ limit: '25mb' }));
+app.use(express.static(path.join(__dirname, 'public')));
 
 const PORT = process.env.PORT || 3000;
+const DEFAULT_WEBHOOK_URL =
+  process.env.N8N_WEBHOOK_URL ||
+  'https://n8n.srv1037863.hstgr.cloud/webhook/devsil-generate';
 let browserPromise = null;
 
 async function getBrowser() {
@@ -104,12 +108,81 @@ function normalizeClearAreas(rawAreas, canvasW, canvasH) {
     .filter(Boolean);
 }
 
-app.get('/', (req, res) => {
-  res.json({ status: 'ok', service: 'devsil-renderer' });
+app.get('/health', (req, res) => {
+  res.json({
+    status: 'ok',
+    service: 'devsil-renderer',
+    webhook_url: DEFAULT_WEBHOOK_URL
+  });
 });
 
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok', service: 'devsil-renderer' });
+app.post('/api/generate', async (req, res) => {
+  const {
+    description,
+    mode = 'Full CSS Poster',
+    image_base64 = '',
+    image_mime = 'image/png',
+    image_name = 'upload.png',
+    webhook_override = ''
+  } = req.body || {};
+
+  if (!description || !String(description).trim()) {
+    return res.status(400).json({ success: false, error: 'Please enter a short post description.' });
+  }
+
+  if (mode === 'Own Image' && !image_base64) {
+    return res.status(400).json({ success: false, error: 'Please upload a photo for Own Image mode.' });
+  }
+
+  const targetUrl = (webhook_override && webhook_override.trim()) || DEFAULT_WEBHOOK_URL;
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 150000);
+
+  try {
+    const response = await fetch(targetUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        description: String(description).trim(),
+        mode,
+        image_base64,
+        image_mime,
+        image_name
+      }),
+      signal: controller.signal
+    });
+
+    const text = await response.text();
+    let data;
+    try {
+      data = JSON.parse(text);
+    } catch (_) {
+      data = { raw: text };
+    }
+
+    if (!response.ok) {
+      const errMsg =
+        data?.error ||
+        data?.message ||
+        (typeof data?.raw === 'string' && data.raw.slice(0, 300)) ||
+        `n8n webhook returned HTTP ${response.status}`;
+      return res.status(response.status).json({ success: false, error: errMsg });
+    }
+
+    return res.json({
+      success: true,
+      ...(Array.isArray(data) ? data[0] : data)
+    });
+  } catch (err) {
+    const msg =
+      err.name === 'AbortError'
+        ? 'Request timed out after 150s while waiting for workflow completion.'
+        : err.message || 'Failed to connect to n8n webhook.';
+    return res.status(502).json({ success: false, error: msg });
+  } finally {
+    clearTimeout(timer);
+  }
 });
 
 app.post('/render-and-check', async (req, res) => {

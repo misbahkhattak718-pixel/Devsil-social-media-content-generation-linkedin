@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Devsil — AI Social Media Content & Publishing Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-deep: #041317;
+      --bg-card: rgba(9, 30, 36, 0.78);
+      --bg-input: rgba(5, 20, 25, 0.85);
+      --border: rgba(255, 255, 255, 0.1);
+      --border-active: #25b8b8;
+      --teal: #25b8b8;
+      --teal-bright: #5eead4;
+      --teal-dark: #0d6e73;
+      --text: #f8fafc;
+      --text-muted: #94a3b8;
+      --danger: #f87171;
+      --success: #34d399;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      min-height: 100vh;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background-color: var(--bg-deep);
+      background-image:
+        radial-gradient(circle at 12% 15%, rgba(37, 184, 184, 0.16), transparent 38%),
+        radial-gradient(circle at 88% 82%, rgba(13, 110, 115, 0.22), transparent 42%),
+        linear-gradient(rgba(255, 255, 255, 0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.025) 1px, transparent 1px);
+      background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .topbar {
+      max-width: 1240px;
+      margin: 0 auto;
+      padding: 22px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      background: #ffffff;
+      padding: 6px 16px 6px 8px;
+      border-radius: 999px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    }
+
+    .brand-pill span {
+      color: #0f172a;
+      font-weight: 800;
+      font-size: 19px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-tag {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--teal-bright);
+      background: rgba(37, 184, 184, 0.12);
+      border: 1px solid rgba(37, 184, 184, 0.3);
+      padding: 5px 12px;
+      border-radius: 999px;
+    }
+
+    .status-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--border);
+      padding: 7px 14px;
+      border-radius: 999px;
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--success);
+      box-shadow: 0 0 10px var(--success);
+    }
+
+    .settings-btn {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      padding: 7px 13px;
+      border-radius: 999px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.18s ease;
+    }
+
+    .settings-btn:hover {
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .webhook-drawer {
+      max-width: 1240px;
+      margin: 0 auto 12px;
+      padding: 0 24px;
+      display: none;
+    }
+
+    .webhook-drawer.open {
+      display: block;
+    }
+
+    .webhook-box {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .webhook-box label {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--teal-bright);
+    }
+
+    .webhook-box input {
+      flex: 1;
+      min-width: 260px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-family: inherit;
+    }
+
+    .container {
+      max-width: 1240px;
+      margin: 8px auto 56px;
+      padding: 0 24px;
+      display: grid;
+      grid-template-columns: 470px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+
+    @media (max-width: 980px) {
+      .container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--bg-card);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: 28px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.35);
+    }
+
+    .card-title {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      margin-bottom: 6px;
+    }
+
+    .card-sub {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-bottom: 22px;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 13px;
+      font-weight: 700;
+      color: #cbd5e1;
+      margin-bottom: 9px;
+      letter-spacing: 0.01em;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .mode-card {
+      background: var(--bg-input);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      cursor: pointer;
+      text-align: left;
+      transition: all 0.18s ease;
+      color: var(--text);
+      font-family: inherit;
+    }
+
+    .mode-card:hover {
+      border-color: rgba(37, 184, 184, 0.45);
+    }
+
+    .mode-card.active {
+      border-color: var(--teal);
+      background: rgba(37, 184, 184, 0.11);
+      box-shadow: 0 0 0 3px rgba(37, 184, 184, 0.14);
+    }
+
+    .mode-card .m-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .mode-card .m-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .samples {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 10px;
+    }
+
+    .chip {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      color: #cbd5e1;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+
+    .chip:hover {
+      border-color: var(--teal);
+      color: var(--teal-bright);
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 124px;
+      resize: vertical;
+      background: var(--bg-input);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 14px;
+      line-height: 1.55;
+      margin-bottom: 18px;
+      transition: border-color 0.18s ease;
+    }
+
+    textarea:focus {
+      outline: none;
+      border-color: var(--teal);
+    }
+
+    .upload-wrap {
+      display: none;
+      margin-bottom: 20px;
+    }
+
+    .upload-wrap.visible {
+      display: block;
+    }
+
+    .dropzone {
+      border: 1.5px dashed rgba(37, 184, 184, 0.45);
+      background: rgba(5, 20, 25, 0.6);
+      border-radius: 14px;
+      padding: 20px;
+      text-align: center;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .dropzone:hover,
+    .dropzone.dragover {
+      border-color: var(--teal-bright);
+      background: rgba(37, 184, 184, 0.08);
+    }
+
+    .dropzone p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .dropzone strong {
+      color: var(--teal-bright);
+    }
+
+    .thumb-preview {
+      display: none;
+      margin-top: 12px;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 12px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .thumb-preview.visible {
+      display: flex;
+    }
+
+    .thumb-preview img {
+      width: 56px;
+      height: 40px;
+      object-fit: cover;
+      border-radius: 7px;
+    }
+
+    .thumb-meta {
+      flex: 1;
+      font-size: 12.5px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .remove-btn {
+      background: rgba(248, 113, 113, 0.14);
+      color: var(--danger);
+      border: 1px solid rgba(248, 113, 113, 0.3);
+      padding: 5px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      font-family: inherit;
+    }
+
+    .submit-btn {
+      width: 100%;
+      background: linear-gradient(135deg, #25b8b8 0%, #0d8a90 100%);
+      color: #ffffff;
+      border: none;
+      border-radius: 14px;
+      padding: 15px 20px;
+      font-size: 15px;
+      font-weight: 800;
+      font-family: inherit;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(37, 184, 184, 0.28);
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      transform: translateY(-1px);
+    }
+
+    .submit-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    .error-banner {
+      display: none;
+      margin-top: 14px;
+      background: rgba(248, 113, 113, 0.12);
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      color: #fecaca;
+      padding: 12px 14px;
+      border-radius: 12px;
+      font-size: 13px;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    /* Right column states */
+    .empty-state {
+      padding: 26px 8px;
+    }
+
+    .pipeline-list {
+      display: grid;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    .pipe-step {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px 16px;
+      transition: all 0.25s ease;
+    }
+
+    .pipe-step.active {
+      border-color: var(--teal);
+      background: rgba(37, 184, 184, 0.1);
+    }
+
+    .pipe-step.done {
+      border-color: rgba(52, 211, 153, 0.4);
+      background: rgba(52, 211, 153, 0.06);
+    }
+
+    .step-num {
+      width: 30px;
+      height: 30px;
+      border-radius: 9px;
+      background: rgba(37, 184, 184, 0.16);
+      color: var(--teal-bright);
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .pipe-step.done .step-num {
+      background: rgba(52, 211, 153, 0.2);
+      color: var(--success);
+    }
+
+    .step-text strong {
+      display: block;
+      font-size: 13.5px;
+    }
+
+    .step-text span {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .result-view {
+      display: none;
+    }
+
+    .result-view.visible {
+      display: block;
+    }
+
+    .badges-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .q-badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: rgba(52, 211, 153, 0.12);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #6ee7b7;
+    }
+
+    .q-badge.info {
+      background: rgba(37, 184, 184, 0.14);
+      border-color: rgba(37, 184, 184, 0.35);
+      color: var(--teal-bright);
+    }
+
+    .poster-frame {
+      width: 100%;
+      aspect-ratio: 1200 / 627;
+      background: #020b0e;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      overflow: hidden;
+      margin-bottom: 16px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+
+    .poster-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .actions-row {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .sec-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 9px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      text-decoration: none;
+      font-family: inherit;
+      transition: all 0.15s ease;
+    }
+
+    .sec-btn:hover {
+      border-color: var(--teal);
+      color: var(--teal-bright);
+    }
+
+    .caption-card {
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .caption-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--teal-bright);
+    }
+
+    .caption-body {
+      white-space: pre-wrap;
+      font-size: 13.5px;
+      color: #e2e8f0;
+      line-height: 1.6;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-pill">
+        <svg width="32" height="32" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="48" height="48" rx="12" fill="#25B8B8" />
+          <path d="M15 10 C29 10 35 16 35 24 C35 32 29 38 18 38 L15 38 L15 32 L18 32 C25 32 29 29 29 24 C29 19 25 16 18 16 L15 16 Z" fill="#FFFFFF" />
+          <circle cx="19" cy="24" r="4" fill="#FFFFFF" />
+          <rect x="9" y="30" width="4" height="4" rx="0.8" fill="#FFFFFF" />
+          <rect x="14.5" y="30" width="4" height="4" rx="0.8" fill="#FFFFFF" />
+          <rect x="9" y="35.5" width="4" height="4" rx="0.8" fill="#FFFFFF" />
+          <rect x="14.5" y="35.5" width="4" height="4" rx="0.8" fill="#FFFFFF" />
+        </svg>
+        <span>devsil</span>
+      </div>
+      <span class="brand-tag">AI Social Content &amp; LinkedIn Publisher</span>
+    </div>
+
+    <div class="status-group">
+      <div class="status-pill">
+        <span class="dot" id="healthDot"></span>
+        <span id="healthText">Playwright Renderer Online</span>
+      </div>
+      <button type="button" class="settings-btn" id="toggleSettings">Webhook Config</button>
+    </div>
+  </header>
+
+  <div class="webhook-drawer" id="webhookDrawer">
+    <div class="webhook-box">
+      <label for="webhookInput">n8n Webhook URL:</label>
+      <input
+        type="url"
+        id="webhookInput"
+        placeholder="https://n8n.srv1037863.hstgr.cloud/webhook/devsil-generate"
+      />
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- Left Composer -->
+    <section class="card">
+      <h1 class="card-title">Create &amp; Publish LinkedIn Post</h1>
+      <p class="card-sub">
+        Write a short update. AI designs the 1200&times;627 graphic in CSS, verifies zero overlap in Playwright, and publishes live.
+      </p>
+
+      <span class="field-label">1. Choose Design Mode</span>
+      <div class="mode-grid">
+        <button type="button" class="mode-card active" data-mode="Full CSS Poster">
+          <div class="m-title">Full CSS Poster</div>
+          <div class="m-desc">AI builds complete brand typography, gradients &amp; layout from CSS.</div>
+        </button>
+        <button type="button" class="mode-card" data-mode="Own Image">
+          <div class="m-title">Own Image</div>
+          <div class="m-desc">Vision AI protects faces and places frosted/panel text safely.</div>
+        </button>
+      </div>
+
+      <div class="upload-wrap" id="uploadWrap">
+        <span class="field-label">Upload Event / Team Photo</span>
+        <div class="dropzone" id="dropzone">
+          <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp" hidden />
+          <p><strong>Click to upload</strong> or drag &amp; drop a photo (.PNG, .JPG, .WEBP)</p>
+        </div>
+        <div class="thumb-preview" id="thumbPreview">
+          <img id="thumbImg" src="" alt="Preview" />
+          <div class="thumb-meta" id="thumbName"></div>
+          <button type="button" class="remove-btn" id="removeImgBtn">Remove</button>
+        </div>
+      </div>
+
+      <span class="field-label">2. What Happened Today?</span>
+      <div class="samples">
+        <button type="button" class="chip" data-sample="Today we had a product architecture meeting at the Devsil office to plan our new AI workflow automation.">
+          Office Meeting
+        </button>
+        <button type="button" class="chip" data-sample="Today our engineering team delivered an enterprise AI automation platform to our client two days ahead of schedule.">
+          Project Delivered
+        </button>
+        <button type="button" class="chip" data-sample="One big lesson from building production AI systems this month: deterministic code checks make generative design 10x more reliable.">
+          Engineering Lesson
+        </button>
+      </div>
+
+      <textarea
+        id="descInput"
+        placeholder="e.g., Today we had a sprint planning meeting in our office to kick off a new AI automation project..."
+      ></textarea>
+
+      <button type="button" class="submit-btn" id="submitBtn">
+        Generate, Verify &amp; Publish to LinkedIn
+      </button>
+
+      <div class="error-banner" id="errorBanner"></div>
+    </section>
+
+    <!-- Right Inspector & Result -->
+    <section class="card">
+      <div id="pipelineState" class="empty-state">
+        <h2 class="card-title" id="pipeHeading">Automated Quality &amp; Publishing Pipeline</h2>
+        <p class="card-sub" id="pipeSub">
+          Submit a short description on the left to watch each stage execute live.
+        </p>
+
+        <div class="pipeline-list" id="pipeList">
+          <div class="pipe-step" data-step="0">
+            <div class="step-num">1</div>
+            <div class="step-text">
+              <strong>AI Creative Planner</strong>
+              <span>Classifies post type (meeting, delivery, experience) &amp; visual hierarchy</span>
+            </div>
+          </div>
+          <div class="pipe-step" data-step="1">
+            <div class="step-num">2</div>
+            <div class="step-text">
+              <strong>CSS / Safe-Area Layout Engine</strong>
+              <span>Builds custom 1200&times;627 CSS poster or face-safe photo overlay</span>
+            </div>
+          </div>
+          <div class="pipe-step" data-step="2">
+            <div class="step-num">3</div>
+            <div class="step-text">
+              <strong>Playwright Headless Render &amp; Overlap Math</strong>
+              <span>Measures DOM bounding boxes for cut text, overlap &amp; canvas bounds</span>
+            </div>
+          </div>
+          <div class="pipe-step" data-step="3">
+            <div class="step-num">4</div>
+            <div class="step-text">
+              <strong>Multimodal Vision Gate &amp; Auto-Fix Loop</strong>
+              <span>Reviews readability &amp; contrast; self-heals CSS up to 3 attempts</span>
+            </div>
+          </div>
+          <div class="pipe-step" data-step="4">
+            <div class="step-num">5</div>
+            <div class="step-text">
+              <strong>Human-Style Caption &amp; LinkedIn OAuth2 Publish</strong>
+              <span>Writes natural LinkedIn copy and publishes the verified PNG live</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="resultView" class="result-view">
+        <div class="badges-row" id="badgesRow"></div>
+
+        <div class="poster-frame">
+          <img id="resultImg" src="" alt="Generated LinkedIn Poster" />
+        </div>
+
+        <div class="actions-row">
+          <a id="downloadBtn" class="sec-btn" download="devsil-linkedin-post.png" href="#">
+            Download 1200&times;627 PNG
+          </a>
+          <button type="button" class="sec-btn" id="copyCaptionBtn">Copy Caption</button>
+          <button type="button" class="sec-btn" id="newPostBtn">Create Another Post</button>
+        </div>
+
+        <div class="caption-card">
+          <div class="caption-head">
+            <span>PUBLISHED LINKEDIN CAPTION</span>
+            <span id="copyStatus"></span>
+          </div>
+          <div class="caption-body" id="resultCaption"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let selectedMode = 'Full CSS Poster';
+    let uploadedImage = { base64: '', mime: 'image/png', name: '' };
+    let stepTimer = null;
+
+    const modeCards = document.querySelectorAll('.mode-card');
+    const uploadWrap = document.getElementById('uploadWrap');
+    const dropzone = document.getElementById('dropzone');
+    const fileInput = document.getElementById('fileInput');
+    const thumbPreview = document.getElementById('thumbPreview');
+    const thumbImg = document.getElementById('thumbImg');
+    const thumbName = document.getElementById('thumbName');
+    const removeImgBtn = document.getElementById('removeImgBtn');
+    const descInput = document.getElementById('descInput');
+    const submitBtn = document.getElementById('submitBtn');
+    const errorBanner = document.getElementById('errorBanner');
+    const webhookDrawer = document.getElementById('webhookDrawer');
+    const webhookInput = document.getElementById('webhookInput');
+    const pipelineState = document.getElementById('pipelineState');
+    const resultView = document.getElementById('resultView');
+    const pipeSteps = document.querySelectorAll('.pipe-step');
+
+    // Load health & default webhook URL
+    fetch('/health')
+      .then((r) => r.json())
+      .then((d) => {
+        if (d.webhook_url && !localStorage.getItem('devsil_webhook')) {
+          webhookInput.value = d.webhook_url;
+        }
+      })
+      .catch(() => {
+        document.getElementById('healthDot').style.background = '#f87171';
+        document.getElementById('healthText').textContent = 'Renderer Offline';
+      });
+
+    if (localStorage.getItem('devsil_webhook')) {
+      webhookInput.value = localStorage.getItem('devsil_webhook');
+    }
+    webhookInput.addEventListener('change', () => {
+      localStorage.setItem('devsil_webhook', webhookInput.value.trim());
+    });
+
+    document.getElementById('toggleSettings').addEventListener('click', () => {
+      webhookDrawer.classList.toggle('open');
+    });
+
+    modeCards.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        modeCards.forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        selectedMode = btn.dataset.mode;
+        uploadWrap.classList.toggle('visible', selectedMode === 'Own Image');
+      });
+    });
+
+    document.querySelectorAll('.chip').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        descInput.value = chip.dataset.sample;
+        descInput.focus();
+      });
+    });
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      dropzone.classList.add('dragover');
+    });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('dragover');
+      if (e.dataTransfer.files?.[0]) handleFile(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files?.[0]) handleFile(fileInput.files[0]);
+    });
+
+    function handleFile(file) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const maxDim = 1600;
+          let { width, height } = img;
+          if (width > maxDim || height > maxDim) {
+            const ratio = Math.min(maxDim / width, maxDim / height);
+            width = Math.round(width * ratio);
+            height = Math.round(height * ratio);
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.9);
+          uploadedImage = {
+            base64: dataUrl.split(',')[1],
+            mime: 'image/jpeg',
+            name: file.name
+          };
+          thumbImg.src = dataUrl;
+          thumbName.textContent = `${file.name} (${width}x${height})`;
+          thumbPreview.classList.add('visible');
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    removeImgBtn.addEventListener('click', () => {
+      uploadedImage = { base64: '', mime: 'image/png', name: '' };
+      fileInput.value = '';
+      thumbPreview.classList.remove('visible');
+    });
+
+    function setStepProgress(activeIdx) {
+      pipeSteps.forEach((el, idx) => {
+        el.classList.remove('active', 'done');
+        if (idx < activeIdx) el.classList.add('done');
+        else if (idx === activeIdx) el.classList.add('active');
+      });
+    }
+
+    submitBtn.addEventListener('click', async () => {
+      errorBanner.classList.remove('visible');
+      const description = descInput.value.trim();
+      if (!description) {
+        errorBanner.textContent = 'Please write a short description of what happened.';
+        errorBanner.classList.add('visible');
+        return;
+      }
+      if (selectedMode === 'Own Image' && !uploadedImage.base64) {
+        errorBanner.textContent = 'Please upload a photo for Own Image mode.';
+        errorBanner.classList.add('visible');
+        return;
+      }
+
+      resultView.classList.remove('visible');
+      pipelineState.style.display = 'block';
+      document.getElementById('pipeHeading').textContent = 'Designing, Checking & Publishing...';
+      document.getElementById('pipeSub').textContent =
+        'Running live n8n workflow + Playwright overlap verification...';
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = 'Running Automation Pipeline...';
+
+      let curStep = 0;
+      setStepProgress(0);
+      stepTimer = setInterval(() => {
+        if (curStep < 4) {
+          curStep++;
+          setStepProgress(curStep);
+        }
+      }, 3200);
+
+      try {
+        const res = await fetch('/api/generate', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            description,
+            mode: selectedMode,
+            image_base64: selectedMode === 'Own Image' ? uploadedImage.base64 : '',
+            image_mime: uploadedImage.mime,
+            image_name: uploadedImage.name || 'photo.jpg',
+            webhook_override: webhookInput.value.trim()
+          })
+        });
+
+        const data = await res.json();
+        clearInterval(stepTimer);
+
+        if (!res.ok || data.success === false) {
+          throw new Error(data.error || 'Workflow execution failed.');
+        }
+
+        setStepProgress(5);
+
+        // Render result showcase
+        const badgesRow = document.getElementById('badgesRow');
+        badgesRow.innerHTML = '';
+        const badges = [
+          { text: 'Published Live on LinkedIn', cls: '' },
+          { text: 'Geometry Overlap Check: Passed', cls: '' },
+          data.design_score ? { text: `Vision Score: ${data.design_score}/10`, cls: 'info' } : null,
+          data.attempts ? { text: `Verified on Attempt #${data.attempts}`, cls: 'info' } : null,
+          data.post_type ? { text: `Type: ${String(data.post_type).toUpperCase()}`, cls: 'info' } : null
+        ].filter(Boolean);
+
+        badges.forEach((b) => {
+          const span = document.createElement('span');
+          span.className = `q-badge ${b.cls}`;
+          span.textContent = b.text;
+          badgesRow.appendChild(span);
+        });
+
+        if (data.image_base64) {
+          const imgUri = `data:image/png;base64,${data.image_base64}`;
+          document.getElementById('resultImg').src = imgUri;
+          document.getElementById('downloadBtn').href = imgUri;
+        }
+
+        document.getElementById('resultCaption').textContent =
+          data.caption || 'Post published successfully to LinkedIn.';
+
+        pipelineState.style.display = 'none';
+        resultView.classList.add('visible');
+      } catch (err) {
+        clearInterval(stepTimer);
+        pipeSteps.forEach((el) => el.classList.remove('active'));
+        errorBanner.textContent = err.message;
+        errorBanner.classList.add('visible');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Generate, Verify & Publish to LinkedIn';
+      }
+    });
+
+    document.getElementById('copyCaptionBtn').addEventListener('click', () => {
+      const txt = document.getElementById('resultCaption').textContent;
+      navigator.clipboard.writeText(txt);
+      const st = document.getElementById('copyStatus');
+      st.textContent = 'Copied!';
+      setTimeout(() => (st.textContent = ''), 2000);
+    });
+
+    document.getElementById('newPostBtn').addEventListener('click', () => {
+      resultView.classList.remove('visible');
+      pipelineState.style.display = 'block';
+      pipeSteps.forEach((el) => el.classList.remove('active', 'done'));
+      document.getElementById('pipeHeading').textContent = 'Automated Quality & Publishing Pipeline';
+      document.getElementById('pipeSub').textContent =
+        'Submit a short description on the left to watch each stage execute live.';
+    });
+  </script>
+</body>
+</html>
