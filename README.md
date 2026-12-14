@@ -1,3 +1,12 @@
+---
+title: Devsil Social Media Content Generation LinkedIn
+emoji: 🚀
+colorFrom: green
+colorTo: blue
+sdk: docker
+app_port: 7860
+---
+
 # AI Social Media Content Generation & Auto-Publishing Automation
 
 End-to-end **n8n + AI + Playwright** automation built for **Devsil** that turns a short plain-text description (with or without an uploaded photo) into agency-grade social media designs, verifies layout geometry and visual readability automatically, self-heals CSS issues in a feedback loop, writes human-style captions, and publishes directly to **LinkedIn**.

@@ -6,8 +6,11 @@ COPY package*.json ./
 RUN npm ci --omit=dev
 
 COPY . .
+RUN chmod -R 777 /app
 
+USER 1000
 ENV NODE_ENV=production
-EXPOSE 3000
+ENV PORT=7860
+EXPOSE 7860
 
 CMD ["npm", "start"]

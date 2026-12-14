@@ -402,6 +402,6 @@ app.post('/render-and-check', async (req, res) => {
   }
 });
 
-app.listen(PORT, () => {
-  console.log(`devsil-renderer listening on port ${PORT}`);
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`devsil-renderer listening on 0.0.0.0:${PORT}`);
 });
