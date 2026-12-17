@@ -1,9 +1,13 @@
 import base64
 import os
+
+# Disable Gradio 6 SvelteKit SSR proxy so FastAPI serves /, /health, and /render-and-check directly on port 7860
+os.environ["GRADIO_SSR_MODE"] = "false"
+os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/tmp/pw-browsers")
+
 import re
 import subprocess
 import sys
-import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
@@ -17,14 +21,13 @@ try:
     import spaces
 
     @spaces.GPU
-    def _zerogpu_ready():
+    def _zerogpu_ready() -> str:
         return "ok"
 except Exception:
-    pass
+    def _zerogpu_ready() -> str:
+        return "ok"
 
 BASE_DIR = Path(__file__).resolve().parent
-os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/tmp/pw-browsers")
-
 DEFAULT_WEBHOOK_URL = os.environ.get(
     "N8N_WEBHOOK_URL",
     "https://n8n.srv1037863.hstgr.cloud/webhook/devsil-generate",
@@ -256,24 +259,23 @@ CHECK_JS = """
 }
 """
 
-CUSTOM_CSS = """
-.gradio-container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
-footer { display: none !important; }
-"""
 
-with gr.Blocks(title="Devsil Social Media Content Generation LinkedIn", css=CUSTOM_CSS) as demo:
-    gr.HTML(
-        '<iframe src="/studio" style="width:100%;min-height:100vh;border:none;display:block;"></iframe>'
-    )
+def find_index_html() -> Optional[Path]:
+    for candidate in (BASE_DIR / "public" / "index.html", BASE_DIR / "index.html"):
+        if candidate.exists():
+            return candidate
+    return None
+
 
 api_router = APIRouter()
 
 
+@api_router.get("/", response_class=HTMLResponse)
 @api_router.get("/studio", response_class=HTMLResponse)
 async def serve_studio():
-    for candidate in (BASE_DIR / "public" / "index.html", BASE_DIR / "index.html"):
-        if candidate.exists():
-            return FileResponse(candidate)
+    idx = find_index_html()
+    if idx:
+        return FileResponse(idx)
     return HTMLResponse("<h1>index.html not found</h1>", status_code=404)
 
 
@@ -454,6 +456,16 @@ async def render_and_check(request: Request):
                 pass
 
 
-fastapi_app, _, _ = demo.launch(prevent_thread_lock=True)
-fastapi_app.router.routes[0:0] = api_router.routes
-demo.block_thread()
+if hasattr(gr, "Server"):
+    server = gr.Server()
+    server.include_router(api_router)
+    server.api(_zerogpu_ready, name="warmup")
+    if __name__ == "__main__":
+        server.launch(ssr_mode=False)
+else:
+    with gr.Blocks(title="Devsil Social Media Content Generation LinkedIn") as demo:
+        btn = gr.Button("Warmup", visible=False)
+        btn.click(_zerogpu_ready)
+    fastapi_app, _, _ = demo.launch(ssr_mode=False, prevent_thread_lock=True)
+    fastapi_app.router.routes[0:0] = api_router.routes
+    demo.block_thread()
