@@ -1,15 +1,8 @@
----
-title: Devsil Social Media Content Generation LinkedIn
-emoji: 🚀
-colorFrom: green
-colorTo: blue
-sdk: gradio
-sdk_version: 5.20.0
-app_file: app.py
-pinned: false
----
+# Devsil — AI Social Media Content Generation & LinkedIn Auto-Publisher
 
-# AI Social Media Content Generation & Auto-Publishing Automation
+[![Live Web App](https://img.shields.io/badge/Live_Web_App-Open_Devsil_AI_Studio-25B8B8?style=for-the-badge&logo=linkedin&logoColor=white)](https://misbahkattak-devsil-social-media-linkedin.hf.space)
+
+**Live Demo Website:** [https://misbahkattak-devsil-social-media-linkedin.hf.space](https://misbahkattak-devsil-social-media-linkedin.hf.space)
 
 End-to-end **n8n + AI + Playwright** automation built for **Devsil** that turns a short plain-text description (with or without an uploaded photo) into agency-grade social media designs, verifies layout geometry and visual readability automatically, self-heals CSS issues in a feedback loop, writes human-style captions, and publishes directly to **LinkedIn**.
 
