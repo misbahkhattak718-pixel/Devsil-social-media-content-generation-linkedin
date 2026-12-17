@@ -9,7 +9,7 @@ from typing import Any, Dict, List, Optional
 
 import gradio as gr
 import httpx
-from fastapi import Request
+from fastapi import APIRouter, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from playwright.async_api import Browser, Playwright, async_playwright
 
@@ -266,10 +266,10 @@ with gr.Blocks(title="Devsil Social Media Content Generation LinkedIn", css=CUST
         '<iframe src="/studio" style="width:100%;min-height:100vh;border:none;display:block;"></iframe>'
     )
 
-fastapi_app, _, _ = demo.launch(prevent_thread_lock=True)
+api_router = APIRouter()
 
 
-@fastapi_app.get("/studio", response_class=HTMLResponse)
+@api_router.get("/studio", response_class=HTMLResponse)
 async def serve_studio():
     for candidate in (BASE_DIR / "public" / "index.html", BASE_DIR / "index.html"):
         if candidate.exists():
@@ -277,7 +277,7 @@ async def serve_studio():
     return HTMLResponse("<h1>index.html not found</h1>", status_code=404)
 
 
-@fastapi_app.get("/health")
+@api_router.get("/health")
 async def health():
     return {
         "status": "ok",
@@ -286,7 +286,7 @@ async def health():
     }
 
 
-@fastapi_app.post("/api/generate")
+@api_router.post("/api/generate")
 async def api_generate(request: Request):
     body = await request.json()
     description = str(body.get("description") or "").strip()
@@ -346,7 +346,7 @@ async def api_generate(request: Request):
         return JSONResponse(status_code=502, content={"success": False, "error": str(exc)})
 
 
-@fastapi_app.post("/render-and-check")
+@api_router.post("/render-and-check")
 async def render_and_check(request: Request):
     body = await request.json()
     raw_html = body.get("html")
@@ -454,4 +454,6 @@ async def render_and_check(request: Request):
                 pass
 
 
+fastapi_app, _, _ = demo.launch(prevent_thread_lock=True)
+fastapi_app.router.routes[0:0] = api_router.routes
 demo.block_thread()
