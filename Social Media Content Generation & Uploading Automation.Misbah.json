@@ -176,7 +176,7 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://similar-turning-dean-herb.trycloudflare.com/render-and-check",
+        "url": "https://misbahkattak-devsil-social-media-linkedin.hf.space/render-and-check",
         "sendBody": true,
         "specifyBody": "json",
         "jsonBody": "={{ (() => {\n  const isPhoto = $('Extract Uploaded Photo').isExecuted;\n  let clearAreas = [];\n  if (isPhoto && $('Analyze Photo Safe Areas').isExecuted) {\n    try {\n      const raw = $('Analyze Photo Safe Areas').first().json.choices?.[0]?.message?.content || '';\n      const m = raw.match(/\\{[\\s\\S]*\\}/);\n      if (m) clearAreas = JSON.parse(m[0]).clear_areas || [];\n    } catch (e) {}\n  }\n  return JSON.stringify({\n    html: $json.text || $json.response || $json.output,\n    width: $('Prepare Design Data').first().json.width || 1200,\n    height: $('Prepare Design Data').first().json.height || 627,\n    user_image_base64: isPhoto ? $('Extract Uploaded Photo').first().json.user_image_base64 : '',\n    user_image_mime: isPhoto ? $('Extract Uploaded Photo').first().json.user_image_mime : 'image/png',\n    clear_areas: clearAreas\n  });\n})() }}",

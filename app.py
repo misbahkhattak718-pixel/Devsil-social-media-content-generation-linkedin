@@ -69,14 +69,14 @@ async def get_browser() -> Browser:
 
 
 def load_default_logo_data_uri() -> str:
-    png_path = BASE_DIR / "assets" / "logo.png"
-    if png_path.exists():
-        b64 = base64.b64encode(png_path.read_bytes()).decode("ascii")
-        return f"data:image/png;base64,{b64}"
-    svg_path = BASE_DIR / "assets" / "devsil-logo.svg"
-    if svg_path.exists():
-        b64 = base64.b64encode(svg_path.read_bytes()).decode("ascii")
-        return f"data:image/svg+xml;base64,{b64}"
+    for png_path in (BASE_DIR / "assets" / "logo.png", BASE_DIR / "logo.png"):
+        if png_path.exists():
+            b64 = base64.b64encode(png_path.read_bytes()).decode("ascii")
+            return f"data:image/png;base64,{b64}"
+    for svg_path in (BASE_DIR / "assets" / "devsil-logo.svg", BASE_DIR / "devsil-logo.svg"):
+        if svg_path.exists():
+            b64 = base64.b64encode(svg_path.read_bytes()).decode("ascii")
+            return f"data:image/svg+xml;base64,{b64}"
     return ""
 
 
@@ -253,8 +253,10 @@ CHECK_JS = """
 
 @app.get("/", response_class=HTMLResponse)
 async def serve_index():
-    index_file = BASE_DIR / "public" / "index.html"
-    return FileResponse(index_file)
+    for candidate in (BASE_DIR / "public" / "index.html", BASE_DIR / "index.html"):
+        if candidate.exists():
+            return FileResponse(candidate)
+    return HTMLResponse("<h1>index.html not found</h1>", status_code=404)
 
 
 @app.get("/health")
