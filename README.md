@@ -89,11 +89,5 @@ node test-local.js
 
 ---
 
-## Deployment (Render.com with Docker)
-
-1. Push this repository to GitHub.
-2. On [Render.com](https://render.com), click **New +** -> **Web Service** and connect this GitHub repo.
-3. Runtime will automatically detect **Docker** (`Dockerfile`). Choose the **Free** plan and deploy.
-4. Set your n8n **`Render & Check Geometry`** node URL to:
-   `https://<your-service-name>.onrender.com/render-and-check`
+tps://<your-service-name>.onrender.com/render-and-check`
    *(Recommended n8n HTTP Request Timeout: `90000` ms to handle free-tier cold starts.)*
