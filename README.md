@@ -89,5 +89,3 @@ node test-local.js
 
 ---
 
-tps://<your-service-name>.onrender.com/render-and-check`
-   *(Recommended n8n HTTP Request Timeout: `90000` ms to handle free-tier cold starts.)*
