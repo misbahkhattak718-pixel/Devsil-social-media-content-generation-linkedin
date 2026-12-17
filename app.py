@@ -3,26 +3,32 @@ import os
 import re
 import subprocess
 import sys
+import time
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+import gradio as gr
 import httpx
-import uvicorn
-from fastapi import FastAPI, Request
+from fastapi import Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
-from fastapi.staticfiles import StaticFiles
 from playwright.async_api import Browser, Playwright, async_playwright
+
+try:
+    import spaces
+
+    @spaces.GPU
+    def _zerogpu_ready():
+        return "ok"
+except Exception:
+    pass
 
 BASE_DIR = Path(__file__).resolve().parent
 os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", "/tmp/pw-browsers")
 
-PORT = int(os.environ.get("PORT", os.environ.get("GRADIO_SERVER_PORT", "7860")))
 DEFAULT_WEBHOOK_URL = os.environ.get(
     "N8N_WEBHOOK_URL",
     "https://n8n.srv1037863.hstgr.cloud/webhook/devsil-generate",
 )
-
-app = FastAPI(title="Devsil Social Media Content Generation LinkedIn")
 
 _pw: Optional[Playwright] = None
 _browser: Optional[Browser] = None
@@ -250,16 +256,28 @@ CHECK_JS = """
 }
 """
 
+CUSTOM_CSS = """
+.gradio-container { max-width: 100% !important; padding: 0 !important; margin: 0 !important; }
+footer { display: none !important; }
+"""
 
-@app.get("/", response_class=HTMLResponse)
-async def serve_index():
+with gr.Blocks(title="Devsil Social Media Content Generation LinkedIn", css=CUSTOM_CSS) as demo:
+    gr.HTML(
+        '<iframe src="/studio" style="width:100%;min-height:100vh;border:none;display:block;"></iframe>'
+    )
+
+fastapi_app, _, _ = demo.launch(prevent_thread_lock=True)
+
+
+@fastapi_app.get("/studio", response_class=HTMLResponse)
+async def serve_studio():
     for candidate in (BASE_DIR / "public" / "index.html", BASE_DIR / "index.html"):
         if candidate.exists():
             return FileResponse(candidate)
     return HTMLResponse("<h1>index.html not found</h1>", status_code=404)
 
 
-@app.get("/health")
+@fastapi_app.get("/health")
 async def health():
     return {
         "status": "ok",
@@ -268,7 +286,7 @@ async def health():
     }
 
 
-@app.post("/api/generate")
+@fastapi_app.post("/api/generate")
 async def api_generate(request: Request):
     body = await request.json()
     description = str(body.get("description") or "").strip()
@@ -328,7 +346,7 @@ async def api_generate(request: Request):
         return JSONResponse(status_code=502, content={"success": False, "error": str(exc)})
 
 
-@app.post("/render-and-check")
+@fastapi_app.post("/render-and-check")
 async def render_and_check(request: Request):
     body = await request.json()
     raw_html = body.get("html")
@@ -436,8 +454,4 @@ async def render_and_check(request: Request):
                 pass
 
 
-if (BASE_DIR / "public").exists():
-    app.mount("/static", StaticFiles(directory=str(BASE_DIR / "public")), name="static")
-
-if __name__ == "__main__":
-    uvicorn.run(app, host="0.0.0.0", port=PORT)
+demo.block_thread()
